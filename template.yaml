@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: FogGuard - fog-aware connection risk alerts
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: src/
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        FOGGUARD_TABLE: !Ref TripTable
+        FOGGUARD_BUS: !Ref EventBus
+        FOGGUARD_TOPIC_ARN: !Ref AlertTopic
+
+Resources:
+  TripTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: trip_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: trip_id
+          KeyType: HASH
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+
+  EventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: fogguard-bus
+
+  IngestUpdateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: fogguard.handlers.ingest_update
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripTable
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref EventBus
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /updates
+            Method: post
+
+  EvaluateConnectionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: fogguard.handlers.evaluate_connection
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TripTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertTopic.TopicName
+      Events:
+        TelemetryUpdated:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref EventBus
+            Pattern:
+              source:
+                - fogguard.ingest
+              detail-type:
+                - TelemetryUpdated
+        Tick:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+            Input: '{"detail": {}}'
+
+Outputs:
+  UpdatesApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/updates"
+  AlertTopicArn:
+    Value: !Ref AlertTopic
