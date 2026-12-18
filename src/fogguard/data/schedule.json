@@ -1,0 +1,8 @@
+[
+ {"id":"GW102","operator":"GWR","from":"Reading","to":"Bristol Temple Meads","dep":"2026-12-18T08:42:00+00:00","arr":"2026-12-18T09:46:00+00:00","platform":"9"},
+ {"id":"GW104","operator":"GWR","from":"Reading","to":"Bristol Temple Meads","dep":"2026-12-18T09:02:00+00:00","arr":"2026-12-18T10:08:00+00:00","platform":"7"},
+ {"id":"XC216","operator":"CrossCountry","from":"Reading","to":"Bristol Temple Meads","dep":"2026-12-18T09:12:00+00:00","arr":"2026-12-18T10:20:00+00:00","platform":"10"},
+ {"id":"GW108","operator":"GWR","from":"Reading","to":"Bristol Temple Meads","dep":"2026-12-18T09:42:00+00:00","arr":"2026-12-18T10:49:00+00:00","platform":"9"},
+ {"id":"GW110","operator":"GWR","from":"Reading","to":"Bristol Temple Meads","dep":"2026-12-18T10:12:00+00:00","arr":"2026-12-18T11:17:00+00:00","platform":"7"},
+ {"id":"GW210","operator":"GWR","from":"Reading","to":"Oxford","dep":"2026-12-18T08:50:00+00:00","arr":"2026-12-18T09:20:00+00:00","platform":"4"}
+]
