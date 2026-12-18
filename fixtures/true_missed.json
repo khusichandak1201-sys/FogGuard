@@ -1,0 +1,51 @@
+{
+ "description": "Delay ramps up with fresh pings. AT_RISK alert, then MISSED with backup trains.",
+ "trip": {
+  "trip_id": "demo",
+  "station": "Reading",
+  "destination": "Bristol Temple Meads",
+  "leg1_arr": "2026-12-18T08:30:00+00:00",
+  "leg2_dep": "2026-12-18T08:42:00+00:00",
+  "leg1_platform": "3",
+  "leg2_platform": "9",
+  "leg2_service": "GW102",
+  "buffer_s": 300
+ },
+ "events": [
+  {
+   "t": 0,
+   "delay_s": 0
+  },
+  {
+   "t": 600,
+   "delay_s": 0
+  },
+  {
+   "t": 1200,
+   "delay_s": 240
+  },
+  {
+   "t": 1500,
+   "delay_s": 480
+  },
+  {
+   "t": 1560,
+   "delay_s": 540
+  },
+  {
+   "t": 1620,
+   "delay_s": 600
+  },
+  {
+   "t": 1740,
+   "delay_s": 900
+  }
+ ],
+ "until": 2000,
+ "expect": {
+  "alerts": [
+   "AT_RISK",
+   "MISSED"
+  ]
+ }
+}

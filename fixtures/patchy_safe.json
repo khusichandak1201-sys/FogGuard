@@ -1,0 +1,36 @@
+{
+ "description": "Small delay, then a 10-minute GPS blackout. Confidence drops to WATCH but never alerts.",
+ "trip": {
+  "trip_id": "demo",
+  "station": "Reading",
+  "destination": "Bristol Temple Meads",
+  "leg1_arr": "2026-12-18T08:30:00+00:00",
+  "leg2_dep": "2026-12-18T08:42:00+00:00",
+  "leg1_platform": "3",
+  "leg2_platform": "9",
+  "leg2_service": "GW102",
+  "buffer_s": 300
+ },
+ "events": [
+  {
+   "t": 0,
+   "delay_s": 0
+  },
+  {
+   "t": 1200,
+   "delay_s": 180
+  },
+  {
+   "t": 1800,
+   "delay_s": 180
+  },
+  {
+   "t": 1860,
+   "delay_s": 120
+  }
+ ],
+ "until": 2400,
+ "expect": {
+  "alerts": []
+ }
+}

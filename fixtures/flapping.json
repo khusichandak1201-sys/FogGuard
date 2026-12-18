@@ -1,0 +1,64 @@
+{
+ "description": "Noisy pings flip between 0 and 8 minutes every minute. Hysteresis keeps it quiet.",
+ "trip": {
+  "trip_id": "demo",
+  "station": "Reading",
+  "destination": "Bristol Temple Meads",
+  "leg1_arr": "2026-12-18T08:30:00+00:00",
+  "leg2_dep": "2026-12-18T08:42:00+00:00",
+  "leg1_platform": "3",
+  "leg2_platform": "9",
+  "leg2_service": "GW102",
+  "buffer_s": 300
+ },
+ "events": [
+  {
+   "t": 1200,
+   "delay_s": 0
+  },
+  {
+   "t": 1260,
+   "delay_s": 480
+  },
+  {
+   "t": 1320,
+   "delay_s": 0
+  },
+  {
+   "t": 1380,
+   "delay_s": 480
+  },
+  {
+   "t": 1440,
+   "delay_s": 0
+  },
+  {
+   "t": 1500,
+   "delay_s": 480
+  },
+  {
+   "t": 1560,
+   "delay_s": 0
+  },
+  {
+   "t": 1620,
+   "delay_s": 480
+  },
+  {
+   "t": 1680,
+   "delay_s": 0
+  },
+  {
+   "t": 1740,
+   "delay_s": 480
+  },
+  {
+   "t": 1800,
+   "delay_s": 0
+  }
+ ],
+ "until": 2000,
+ "expect": {
+  "alerts": []
+ }
+}
