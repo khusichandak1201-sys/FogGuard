@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FogGuard simulator</title>
+<style>
+:root{--bg:#e9edee;--ink:#1d2a2f;--mute:#5d6e74;--card:#f7f9f9;--line:#c3cdd0;--safe:#2f7d5b;--watch:#b8860b;--risk:#c4552d;--miss:#8b1e3f}
+@media(prefers-color-scheme:dark){:root{--bg:#161d20;--ink:#e3eaec;--mute:#93a5ab;--card:#1e282c;--line:#34444a;--safe:#4fb98a;--watch:#e0b04a;--risk:#ee8a62;--miss:#e86b92}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Georgia,serif}
+h1{font:600 22px/1.2 "Trebuchet MS",sans-serif;margin:0}h2{font:600 15px "Trebuchet MS",sans-serif;margin:0 0 8px}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px}
+.wide{grid-column:1/-1}label{display:block;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+button{cursor:pointer;background:var(--ink);color:var(--bg);border-color:var(--ink)}button.alt{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--risk);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}
+.badge{display:inline-block;padding:4px 12px;border-radius:4px;color:#fff;font:700 18px "Trebuchet MS",sans-serif}
+.SAFE{background:var(--safe)}.WATCH{background:var(--watch)}.AT_RISK{background:var(--risk)}.MISSED{background:var(--miss)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ink)}
+.mute{color:var(--mute);font-size:13px}.item{border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+.err{color:var(--miss)}
+</style></head><body><main>
+<header><h1>FogGuard simulator</h1><span class="mute" id="clock"></span></header>
+
+<section><h2>Trip</h2>
+<div class="row"><div><label>Arrive (leg 1)</label><input id="a1" value="08:30"></div><div><label>Depart (leg 2)</label><input id="d2" value="08:42"></div></div>
+<div class="row"><div><label>Arrival platform</label><input id="p1" value="3"></div><div><label>Departure platform</label><input id="p2" value="9"></div><div><label>Buffer (min)</label><input id="buf" type="number" value="5"></div></div>
+<button onclick="startTrip()">Start trip</button>
+<p class="mute">Route: Reading to Bristol Temple Meads on 18 Dec 2026 (UTC). The simulated clock starts 30 min before arrival.</p></section>
+
+<section><h2>Fog and patchy GPS</h2>
+<div class="row"><div><label>Delay (min)</label><input id="dl" type="number" value="8"></div><div><label>Ping age (s)</label><input id="age" type="number" value="0"></div><div><label>Platform seen</label><input id="pp" placeholder="same"></div></div>
+<div class="row"><button onclick="ping()">Send delayed ping</button><button onclick="ping(0)" class="alt">Recovery (0 min)</button></div>
+<div class="row"><button class="alt" onclick="adv(60)">Wait 1 min</button><button class="alt" onclick="adv(600)">Go stale 10 min</button><button class="alt" onclick="platform()">Platform change</button></div>
+<label>Replay a scenario</label><div class="row"><select id="fx"></select><button onclick="replay()">Replay</button></div>
+<p class="mute" id="fxd"></p><p class="err" id="err"></p></section>
+
+<section class="wide"><h2>Connection now</h2>
+<span class="badge" id="lvl">-</span> <span id="why"></span>
+<div class="row" style="margin-top:10px"><div><label>Confidence</label><b id="conf">-</b><div class="bar"><i id="cbar" style="width:0"></i></div></div>
+<div><label>Chance of making it</label><b id="pm">-</b></div><div><label>Slack after transfer</label><b id="slack">-</b></div><div><label>Projected arrival</label><b id="eta">-</b></div></div>
+<div class="mute" id="decision"></div></section>
+
+<section><h2>Backup trains</h2><div id="bk"></div></section>
+<section><h2>SNS alert log</h2><div id="sns"></div></section>
+<section class="wide"><h2>Why it did or didn't alert</h2><div id="log"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),D="2026-12-18T";
+async function api(path,body){try{const r=await fetch(path,body===undefined?{}:{method:"POST",body:JSON.stringify(body)});const j=await r.json();
+ $("err").textContent=j.error||"";if(!j.error&&path!="/api/fixtures")render(j);return j}catch(e){$("err").textContent="Server not reachable. Run python server.py"}}
+const startTrip=()=>api("/api/trip",{trip_id:"demo",station:"Reading",destination:"Bristol Temple Meads",leg1_arr:D+$("a1").value+":00+00:00",leg2_dep:D+$("d2").value+":00+00:00",leg1_platform:$("p1").value,leg2_platform:$("p2").value,leg2_service:"GW102",buffer_s:$("buf").value*60});
+const ping=m=>api("/api/ingest",{delay_s:(m??$("dl").value)*60,age_s:$("age").value,platform:$("pp").value});
+const adv=s=>api("/api/advance",{seconds:s});
+const platform=()=>{$("pp").value=$("pp").value||"1";ping()};
+const replay=()=>api("/api/replay",{name:$("fx").value});
+const t=iso=>iso?iso.slice(11,16):"-";
+function render(s){const a=s.assessment;$("clock").textContent="Sim clock "+t(s.now_iso)+" UTC";
+ if(!a){return}
+ $("lvl").textContent=s.state.level.replace("_"," ");$("lvl").className="badge "+s.state.level;
+ $("why").textContent=a.why+(a.level!=s.state.level?" (raw reading: "+a.level.replace("_"," ")+", being confirmed)":"");
+ $("conf").textContent=a.conf.toFixed(2)+(a.age_s==null?" (no data)":" (ping "+a.age_s+"s old)");$("cbar").style.width=a.conf*100+"%";
+ $("pm").textContent=Math.round(a.p_make*100)+"%";$("slack").textContent=Math.round(a.slack_s/60*10)/10+" min";$("eta").textContent=t(a.eta)+(a.platform_changed?" (platform changed)":"");
+ const last=s.decisions[s.decisions.length-1];$("decision").textContent=last?last.reason:"";
+ $("bk").innerHTML=a.backups.length?a.backups.map(b=>`<div class="item"><b>${b.id}</b> ${b.operator}, departs ${t(b.dep)} from platform ${b.platform}, arrives ${t(b.arr)}<br><span class="mute">${b.original?"Original train. ":""}${b.extra_delay_min>=0?"+"+b.extra_delay_min:b.extra_delay_min} min vs plan, ${Math.round(b.wait_s/60)} min wait${b.tight?", tight":""}</span></div>`).join(""):'<span class="mute">No catchable service left in the mock timetable.</span>';
+ $("sns").innerHTML=s.sns_log.length?s.sns_log.slice().reverse().map(x=>`<div class="item"><b>${t(x.at)}</b> <span class="badge ${x.level}" style="font-size:12px;padding:1px 8px">${x.kind==="ALL_CLEAR"?"ALL CLEAR":x.level.replace("_"," ")}</span><br>${x.subject}<br><span class="mute">${x.message}</span></div>`).join(""):'<span class="mute">No alerts sent yet.</span>';
+ $("log").innerHTML=s.decisions.slice(-14).reverse().map(d=>`<div class="item"><b>${t(d.at)}</b> reading ${d.observed.replace("_"," ")}, level ${d.level.replace("_"," ")}, confidence ${d.conf.toFixed(2)}, chance ${Math.round(d.p_make*100)}%<br><span class="mute">${d.reason}</span></div>`).join("")}
+(async()=>{const f=await api("/api/fixtures");$("fx").innerHTML=f.map(x=>`<option value="${x.name}">${x.name.replace("_"," ")}</option>`).join("");
+ const show=()=>$("fxd").textContent=(f.find(x=>x.name==$("fx").value)||{}).description||"";$("fx").onchange=show;show();api("/api/state")})();
+</script></body></html>
